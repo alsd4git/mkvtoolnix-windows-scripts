@@ -10,7 +10,38 @@ cover art with [MKVToolNix](https://mkvtoolnix.download/).
 ## Requirements
 
 - Windows 10 or later
-- MKVToolNix installed and available on `PATH`
+- An installed or portable copy of MKVToolNix with `mkvmerge.exe` and
+  `mkvpropedit.exe`
+
+## Portable setup
+
+Use a checkout or download the [source ZIP](https://github.com/alsd4git/mkvtoolnix-windows-scripts/archive/refs/heads/main.zip)
+and extract it into a folder you own. Keep the scripts separate from media
+and from the MKVToolNix installation. This setup needs no administrator access.
+
+Open a Command Prompt and replace the example directories with your actual
+paths. If you have multiple copies of MKVToolNix, use the directory containing
+both executables for the version you want.
+
+```bat
+set "MKV_SCRIPTS=%USERPROFILE%\Tools\mkvtoolnix-windows-scripts-main\scripts"
+set "NoDefaultCurrentDirectoryInExePath=1"
+set "PATH=%USERPROFILE%\Tools\MKVToolNix;%PATH%"
+where "$PATH:mkvmerge.exe"
+where "$PATH:mkvpropedit.exe"
+```
+
+Verify that the first result for each command points to the chosen MKVToolNix
+directory. These settings apply to the current Command Prompt session.
+Use a new session to switch MKVToolNix versions.
+
+To upgrade, extract the new ZIP into a separate directory and point
+`MKV_SCRIPTS` there. To remove an extracted copy, close the session and delete
+its directory. Keep media and MKVToolNix itself in their own directories.
+
+If you previously ran the old installer, it may have copied helpers into
+MKVToolNix's directory and edited your user PATH. This setup leaves those
+settings and files alone.
 
 ## Safety
 
@@ -25,29 +56,24 @@ image directly to each MKV and names the attachment `cover.jpg` or
 
 ## Scripts
 
-### `install.bat`
-
-Installs the helper scripts next to MKVToolNix and adds them to `PATH`. Run it
-from an elevated Command Prompt.
-
 ### `ALLtoMKV.bat`
 
 Remuxes supported video files into MKV without re-encoding. Supported inputs:
 
 - `.avi`, `.mp4`, `.flv`, `.mpg`, `.mpeg`, `.rmvb`, `.ts`, and `.mov`
 
-Run `ALLtoMKV` from the directory containing the media files. Each input gets
+Run the script from the directory containing the media files. Each input gets
 a `.mkvmerge.log` file, which is kept for review. Existing output or log files
 are not overwritten. The default command keeps every source file:
 
 ```bat
-ALLtoMKV
+"%MKV_SCRIPTS%\ALLtoMKV.bat"
 ```
 
 To remove a source only after a verified successful remux, explicitly opt in:
 
 ```bat
-ALLtoMKV --delete-source
+"%MKV_SCRIPTS%\ALLtoMKV.bat" --delete-source
 ```
 
 Warnings and errors reported through a non-zero `mkvmerge` exit status keep the
@@ -59,7 +85,7 @@ skipped because of a collision.
 Remuxes one file into MKV without re-encoding. Pass the source path as the first argument:
 
 ```bat
-toMKV "D:\Videos\example.mp4"
+"%MKV_SCRIPTS%\toMKV.bat" "D:\Videos\example.mp4"
 ```
 
 The source file is retained. If an MKV with the same base name already exists, `mkvmerge` decides whether the command can proceed.
@@ -73,11 +99,9 @@ available, that MKV is skipped. All images are retained, including on failure.
 
 ```bat
 cd /d D:\Videos\Movie
-mkvAddCover
+"%MKV_SCRIPTS%\mkvAddCover.bat"
 ```
 
 ## License
 
-The repository's batch scripts are MIT licensed; see [LICENSE](LICENSE).
-`scripts/tee.exe` is a third-party executable and is not covered by that
-license; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The repository's batch scripts are MIT licensed. See [LICENSE](LICENSE).
