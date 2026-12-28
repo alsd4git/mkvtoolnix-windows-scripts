@@ -108,6 +108,36 @@ internal static class Program
     $env:MKVMERGE_NO_OUTPUT = '0'
     $env:MKVMERGE_EMPTY_OUTPUT = '0'
 
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $portableZip = Join-Path $testRoot 'portable.zip'
+    & git -C $repoRoot archive --format=zip --prefix=mkvtoolnix-windows-scripts/ "--output=$portableZip" HEAD
+    Assert-That ($LASTEXITCODE -eq 0) 'Could not build the source ZIP.'
+    $firstInstall = New-WorkingDirectory 'Scripts vidéo original'
+    $nextInstall = New-WorkingDirectory 'Scripts vidéo update'
+    $mediaDirectory = New-WorkingDirectory 'Médias synthétiques'
+    $portableSource = Join-Path $mediaDirectory 'clip vidéo.mp4'
+    $portableOutput = Join-Path $mediaDirectory 'clip vidéo.mkv'
+    Set-Content -LiteralPath $portableSource -Value 'synthetic input'
+    Set-Location $mediaDirectory
+    foreach ($install in @($firstInstall, $nextInstall)) {
+        Expand-Archive -LiteralPath $portableZip -DestinationPath $install
+        $extracted = Join-Path $install 'mkvtoolnix-windows-scripts'
+        $commands = Join-Path $extracted 'scripts'
+        $packagedFiles = @(Get-ChildItem -LiteralPath $commands -Name | Sort-Object)
+        Assert-That (($packagedFiles -join ',') -ceq 'ALLtoMKV.bat,mkvAddCover.bat,toMKV.bat') 'ZIP scripts must contain only the three helpers.'
+        Assert-That (-not (Test-Path -LiteralPath (Join-Path $extracted 'install.bat'))) 'ZIP contains the legacy installer.'
+        $result = Invoke-Batch (Join-Path $commands 'toMKV.bat') @('clip vidéo.mp4')
+        Assert-That ($result -eq 0) 'Portable single-file command failed.'
+        Assert-That ((Test-Path -LiteralPath $portableSource) -and (Test-Path -LiteralPath $portableOutput)) 'Portable conversion did not preserve the input and create the expected output.'
+        Remove-Item -LiteralPath $portableOutput
+    }
+    Assert-That (Test-Path -LiteralPath $firstInstall) 'Installing a fresh copy replaced the preceding copy.'
+    Remove-Item -LiteralPath $firstInstall -Recurse
+    Assert-That ((Test-Path -LiteralPath $nextInstall) -and (Test-Path -LiteralPath $portableSource)) 'Removing the old copy removed the new copy or input.'
+    Assert-That ([Environment]::GetEnvironmentVariable('Path', 'User') -ceq $userPath) 'Portable setup changed the user PATH.'
+    Assert-That ([Environment]::GetEnvironmentVariable('Path', 'Machine') -ceq $machinePath) 'Portable setup changed the machine PATH.'
+
     $defaultDirectory = New-WorkingDirectory 'default success'
     $defaultSource = Join-Path $defaultDirectory 'sample video.mp4'
     Set-Content -Path $defaultSource -Value 'synthetic source'
