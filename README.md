@@ -102,6 +102,20 @@ cd /d D:\Videos\Movie
 "%MKV_SCRIPTS%\mkvAddCover.bat"
 ```
 
+## Building a portable ZIP
+
+From a checkout with Git and PowerShell 7, run the following command using a
+new output directory. The example uses a test version. The build reads the
+committed files at `HEAD` and creates a ZIP and a SHA-256 checksum file.
+
+```powershell
+./tools/build-portable.ps1 -Version 0.0.0-test -OutputDirectory ./portable-test
+```
+
+Compare `Get-FileHash -Algorithm SHA256` for the ZIP with the hash in its
+`.sha256` file. After extraction, use the versioned folder in place of
+`mkvtoolnix-windows-scripts-main` in the setup above. See the [changelog](CHANGELOG.md).
+
 ## License
 
 The repository's batch scripts are MIT licensed. See [LICENSE](LICENSE).
