@@ -110,9 +110,13 @@ internal static class Program
 
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-    $portableZip = Join-Path $testRoot 'portable.zip'
-    & git -C $repoRoot archive --format=zip --prefix=mkvtoolnix-windows-scripts/ "--output=$portableZip" HEAD
-    Assert-That ($LASTEXITCODE -eq 0) 'Could not build the source ZIP.'
+    $build = Join-Path $testRoot 'Portable build'
+    & (Join-Path $repoRoot 'tools/build-portable.ps1') -Version '0.0.0-test' -OutputDirectory $build
+    $package = 'mkvtoolnix-windows-scripts-0.0.0-test'
+    $portableZip = Join-Path $build "$package.zip"
+    $hash = (Get-FileHash -LiteralPath $portableZip -Algorithm SHA256).Hash.ToLowerInvariant()
+    $checksum = Get-Content -LiteralPath "$portableZip.sha256"
+    Assert-That ($checksum -ceq "$hash  $package.zip") 'Portable ZIP checksum mismatch.'
     $firstInstall = New-WorkingDirectory 'Scripts vidéo original'
     $nextInstall = New-WorkingDirectory 'Scripts vidéo update'
     $mediaDirectory = New-WorkingDirectory 'Médias synthétiques'
@@ -122,7 +126,9 @@ internal static class Program
     Set-Location $mediaDirectory
     foreach ($install in @($firstInstall, $nextInstall)) {
         Expand-Archive -LiteralPath $portableZip -DestinationPath $install
-        $extracted = Join-Path $install 'mkvtoolnix-windows-scripts'
+        $extracted = Join-Path $install $package
+        $contents = @(Get-ChildItem -LiteralPath $extracted -Force -Name | Sort-Object)
+        Assert-That (($contents -join ',') -ceq 'CHANGELOG.md,LICENSE,README.md,scripts') 'Unexpected portable ZIP contents.'
         $commands = Join-Path $extracted 'scripts'
         $packagedFiles = @(Get-ChildItem -LiteralPath $commands -Name | Sort-Object)
         Assert-That (($packagedFiles -join ',') -ceq 'ALLtoMKV.bat,mkvAddCover.bat,toMKV.bat') 'ZIP scripts must contain only the three helpers.'
