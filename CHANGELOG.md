@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-30
 
 - Replace the elevated installer with a portable setup. Extract each version
   separately and select MKVToolNix in the current Command Prompt session.

@@ -15,16 +15,28 @@ cover art with [MKVToolNix](https://mkvtoolnix.download/).
 
 ## Portable setup
 
-Use a checkout or download the [source ZIP](https://github.com/alsd4git/mkvtoolnix-windows-scripts/archive/refs/heads/main.zip)
-and extract it into a folder you own. Keep the scripts separate from media
-and from the MKVToolNix installation. This setup needs no administrator access.
+Download both `mkvtoolnix-windows-scripts-0.1.0.zip` and its `.zip.sha256`
+file from [release v0.1.0](https://github.com/alsd4git/mkvtoolnix-windows-scripts/releases/tag/v0.1.0).
+In PowerShell, open the download directory and verify the ZIP before extracting it:
+
+```powershell
+$zip = 'mkvtoolnix-windows-scripts-0.1.0.zip'
+$expected = (Get-Content -Raw -LiteralPath "$zip.sha256").Split(' ')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) {
+    throw 'ZIP checksum mismatch'
+}
+Expand-Archive -LiteralPath $zip -DestinationPath "$env:USERPROFILE\Tools"
+```
+
+Keep the scripts separate from media and from the MKVToolNix installation.
+This setup needs no administrator access.
 
 Open a Command Prompt and replace the example directories with your actual
 paths. If you have multiple copies of MKVToolNix, use the directory containing
 both executables for the version you want.
 
 ```bat
-set "MKV_SCRIPTS=%USERPROFILE%\Tools\mkvtoolnix-windows-scripts-main\scripts"
+set "MKV_SCRIPTS=%USERPROFILE%\Tools\mkvtoolnix-windows-scripts-0.1.0\scripts"
 set "NoDefaultCurrentDirectoryInExePath=1"
 set "PATH=%USERPROFILE%\Tools\MKVToolNix;%PATH%"
 where "$PATH:mkvmerge.exe"
@@ -114,7 +126,7 @@ committed files at `HEAD` and creates a ZIP and a SHA-256 checksum file.
 
 Compare `Get-FileHash -Algorithm SHA256` for the ZIP with the hash in its
 `.sha256` file. After extraction, use the versioned folder in place of
-`mkvtoolnix-windows-scripts-main` in the setup above. See the [changelog](CHANGELOG.md).
+`mkvtoolnix-windows-scripts-0.1.0` in the setup above. See the [changelog](CHANGELOG.md).
 
 ## License
 
